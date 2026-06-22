@@ -1,0 +1,39 @@
+# Invalid Flowman Configuration File for Testing Auditor Anomalies
+
+relations:
+  valid_source_db:
+    kind: relation
+    relation: raw_users_table
+
+mappings:
+  # 1. Connected mapping
+  good_ingest:
+    kind: relation
+    relation: valid_source_db
+
+  # 2. Disconnected Source (reads from missing relation 'undefined_legacy_db')
+  bad_ingest:
+    kind: relation
+    relation: undefined_legacy_db
+
+  # 3. Dangling mapping (dead-end transformation, not used anywhere)
+  dangling_transform:
+    kind: filter
+    input: good_ingest
+    filter: "user_age > 18"
+
+  # 4. Circular Dependency (loop_a -> loop_b -> loop_a)
+  loop_a:
+    kind: select
+    input: loop_b
+
+  loop_b:
+    kind: select
+    input: loop_a
+
+targets:
+  # Output target that only consumes from loop_a
+  write_active_users:
+    kind: relation
+    relation: valid_source_db
+    mapping: loop_a

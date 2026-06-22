@@ -1,0 +1,50 @@
+# Example Flowman Configuration File
+# Represents an ad server log processing pipeline.
+
+relations:
+  ad_server_logs_raw:
+    kind: file
+    format: csv
+    location: "s3a://smartclip-data-lake/raw/adserver/"
+    schema:
+      kind: inline
+      fields:
+        - name: log_time
+          type: string
+        - name: request_id
+          type: string
+        - name: publisher_id
+          type: string
+        - name: revenue
+          type: double
+
+  reporting_data_mart:
+    kind: relation
+    relation: ad_revenue_aggregated
+    format: parquet
+    location: "s3a://smartclip-data-lake/mart/adserver_revenue/"
+
+mappings:
+  raw_logs:
+    kind: relation
+    relation: ad_server_logs_raw
+
+  filtered_logs:
+    kind: filter
+    input: raw_logs
+    filter: "revenue > 0.0 AND publisher_id IS NOT NULL"
+
+  aggregated_reports:
+    kind: aggregate
+    input: filtered_logs
+    dimensions:
+      - publisher_id
+    aggregations:
+      total_revenue: "SUM(revenue)"
+      request_count: "COUNT(request_id)"
+
+targets:
+  write_reporting_mart:
+    kind: relation
+    relation: reporting_data_mart
+    mapping: aggregated_reports

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flowman DAG Pipeline Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg: #030712;
+            --card-bg: rgba(17, 24, 39, 0.4);
+            --border-glow: rgba(191, 0, 92, 0.3);
+            --border: rgba(255, 255, 255, 0.05);
+            --text: #F9FAFB;
+            --text-muted: #9CA3AF;
+            --primary: #BF005C; /* smartclip Brand Pink */
+            --accent: #2563EB;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(191, 0, 92, 0.15) 0px, transparent 60%),
+                radial-gradient(at 100% 100%, rgba(37, 99, 235, 0.1) 0px, transparent 60%);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Premium Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(191, 0, 92, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(191, 0, 92, 0.6);
+        }
+
+        header {
+            background: rgba(3, 7, 18, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0;
+            background: linear-gradient(135deg, #BF005C, #3B82F6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-section p {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin: 4px 0 0 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, rgba(191, 0, 92, 0.25), rgba(37, 99, 235, 0.1));
+            border: 1px solid rgba(191, 0, 92, 0.4);
+            color: #FF8BB7;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(191, 0, 92, 0.2);
+            transition: transform 0.2s ease;
+        }
+        .badge:hover {
+            transform: scale(1.05);
+        }
+
+        main {
+            flex-grow: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+
+        .control-panel {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .legend {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .color-rel { color: #10B981; background: #059669; }
+        .color-map { color: #3B82F6; background: #2563EB; }
+        .color-tar { color: #F59E0B; background: #D97706; }
+
+        .canvas {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 50px 30px;
+            box-sizing: border-box;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 600px;
+            position: relative;
+            transition: border-color 0.3s ease;
+        }
+        
+        .canvas:hover {
+            border-color: var(--border-glow);
+        }
+
+        .mermaid {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Customizing Mermaid generated shapes */
+        .node rect, .node circle, .node polygon, .node path {
+            filter: drop-shadow(0px 8px 16px rgba(0, 0, 0, 0.3)) !important;
+            transition: transform 0.2s ease, filter 0.2s ease !important;
+        }
+
+        .node:hover rect, .node:hover circle, .node:hover polygon, .node:hover path {
+            transform: scale(1.03);
+            filter: drop-shadow(0px 12px 24px rgba(191, 0, 92, 0.4)) !important;
+        }
+
+        .edgePath .path {
+            stroke: rgba(255, 255, 255, 0.15) !important;
+            stroke-width: 2.5px !important;
+            transition: stroke 0.3s ease, stroke-width 0.3s ease !important;
+        }
+
+        .edgePath:hover .path {
+            stroke: var(--primary) !important;
+            stroke-width: 3.5px !important;
+        }
+
+        footer {
+            padding: 40px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            background: rgba(3, 7, 18, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            margin-top: auto;
+        }
+
+        footer a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        footer a:hover {
+            color: #FF8BB7;
+            text-decoration: none;
+        }
+        
+        .hint-text {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px 16px;
+            border-radius: 12px;
+        }
+    </style>
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</head>
+<body>
+    <header>
+        <div class="logo-section">
+            <h1>Flowman DAG Visualizer</h1>
+            <p>Interactive Data Lineage Engine</p>
+        </div>
+        <div class="badge">v1.0.0-Beta</div>
+    </header>
+
+    <main>
+        <div class="control-panel">
+            <div class="legend">
+                <div class="legend-item" style="color: #10B981;">
+                    <div class="legend-color color-rel"></div>
+                    <span>Relations (Sources/Sinks)</span>
+                </div>
+                <div class="legend-item" style="color: #3B82F6;">
+                    <div class="legend-color color-map"></div>
+                    <span>Mappings (Transformations)</span>
+                </div>
+                <div class="legend-item" style="color: #F59E0B;">
+                    <div class="legend-color color-tar"></div>
+                    <span>Targets (Write Actions)</span>
+                </div>
+            </div>
+            <div class="hint-text">
+                💡 Hover nodes & paths to trace data flows
+            </div>
+        </div>
+
+        <div class="canvas">
+            <div class="mermaid">
+flowchart TD
+    subgraph Relations [Physical Data Relations]
+        rel_ad_server_logs_raw["[(ad_server_logs_raw)]"]
+        rel_reporting_data_mart["[(reporting_data_mart)]"]
+    end
+    subgraph Mappings [Logical Transformations]
+        map_raw_logs("(raw_logs)")
+        map_filtered_logs("(filtered_logs)")
+        map_aggregated_reports("(aggregated_reports)")
+    end
+    subgraph Targets [Output Targets]
+        tar_write_reporting_mart("{{write_reporting_mart}}")
+    end
+
+    rel_ad_server_logs_raw --> map_raw_logs
+    map_raw_logs --> map_filtered_logs
+    map_filtered_logs --> map_aggregated_reports
+    map_aggregated_reports --> tar_write_reporting_mart
+    tar_write_reporting_mart --> rel_reporting_data_mart
+
+    classDef relation fill:#059669,stroke:#10B981,color:#ffffff,stroke-width:2px,rx:10px,ry:10px;
+    classDef mapping fill:#2563EB,stroke:#3B82F6,color:#ffffff,stroke-width:2px,rx:10px,ry:10px;
+    classDef target fill:#D97706,stroke:#F59E0B,color:#ffffff,stroke-width:2px,rx:10px,ry:10px;
+    class rel_ad_server_logs_raw relation;
+    class rel_reporting_data_mart relation;
+    class map_raw_logs mapping;
+    class map_filtered_logs mapping;
+    class map_aggregated_reports mapping;
+    class tar_write_reporting_mart target;
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>Flowman DAG Visualizer | Developed by <a href="https://github.com/ARAVINDPM" target="_blank">Aravind P. Menon</a></p>
+    </footer>
+</body>
+</html>
